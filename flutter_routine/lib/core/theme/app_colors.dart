@@ -1,57 +1,56 @@
 import 'package:flutter/material.dart';
 
-/// Palet warna utama ROUTINE (energik: hijau, biru, oranye).
+/// Palet warna monokromatik teal green untuk ROUTINE.
+/// Mengikuti mockup: background terang + hijau teal sebagai satu-satunya brand color.
 class AppColors {
   AppColors._();
 
-  // Brand primary
-  static const Color primary = Color(0xFF22C55E); // Hijau segar
-  static const Color primaryDark = Color(0xFF16A34A);
-  static const Color accentBlue = Color(0xFF3B82F6);
-  static const Color accentOrange = Color(0xFFF97316);
+  // Brand – teal green (dari mockup)
+  static const Color primary = Color(0xFF00A676);
+  static const Color primaryDark = Color(0xFF00664A);
+  static const Color primaryMid = Color(0xFF22C58E);
+  static const Color primaryLight = Color(0xFFC6F0DF);
+  static const Color primarySoft = Color(0xFFE8F7F0);
 
-  // Surface
-  static const Color lightBg = Color(0xFFF8FAFC);
+  // Surface & background (putih bersih)
+  static const Color lightBg = Color(0xFFF6FAF8);
   static const Color lightSurface = Color(0xFFFFFFFF);
+  static const Color lightSurfaceAlt = Color(0xFFF0F5F2);
 
-  static const Color darkBg = Color(0xFF0B1220);
-  static const Color darkSurface = Color(0xFF111827);
+  // Dark mode
+  static const Color darkBg = Color(0xFF0B1814);
+  static const Color darkSurface = Color(0xFF12201A);
+  static const Color darkSurfaceAlt = Color(0xFF1A2B24);
 
-  static const Color textPrimaryLight = Color(0xFF0F172A);
-  static const Color textSecondaryLight = Color(0xFF475569);
-  static const Color textPrimaryDark = Color(0xFFF1F5F9);
-  static const Color textSecondaryDark = Color(0xFF94A3B8);
+  // Text
+  static const Color textPrimaryLight = Color(0xFF0E1A14);
+  static const Color textSecondaryLight = Color(0xFF5B6B64);
+  static const Color textTertiaryLight = Color(0xFF8A9690);
+  static const Color textPrimaryDark = Color(0xFFF1F5F2);
+  static const Color textSecondaryDark = Color(0xFFA3B0AA);
 
-  // Habit card color palette (untuk user pilih)
-  static const List<Color> habitColors = [
-    Color(0xFF22C55E), // green
-    Color(0xFF3B82F6), // blue
-    Color(0xFFF97316), // orange
-    Color(0xFFEF4444), // red
-    Color(0xFF8B5CF6), // purple
-    Color(0xFFEC4899), // pink
-    Color(0xFF14B8A6), // teal
-    Color(0xFFEAB308), // yellow
-    Color(0xFF6366F1), // indigo
-    Color(0xFF0EA5E9), // sky
-    Color(0xFF84CC16), // lime
-    Color(0xFFA855F7), // violet
-  ];
-
+  // Heatmap tints
   static Color heatmap(int intensity) {
-    // intensity 0..4
     switch (intensity) {
       case 0:
-        return const Color(0xFFE5E7EB);
+        return const Color(0xFFE8ECEA);
       case 1:
-        return const Color(0xFFBBF7D0);
+        return const Color(0xFFBFEBD7);
       case 2:
-        return const Color(0xFF86EFAC);
+        return const Color(0xFF7FDBB5);
       case 3:
-        return const Color(0xFF4ADE80);
+        return const Color(0xFF22C58E);
       case 4:
       default:
-        return const Color(0xFF16A34A);
+        return primary;
     }
   }
+
+  /// Legacy API – semua entry sekarang monokromatik.
+  /// Dipakai agar kode lama yang referensi `habitColors[index]` tetap jalan.
+  static const List<Color> habitColors = [
+    primary, primary, primary, primary,
+    primary, primary, primary, primary,
+    primary, primary, primary, primary,
+  ];
 }

@@ -3,16 +3,20 @@ import 'habit_categories.dart';
 class HabitSuggestion {
   final String name;
   final String iconKey;
-  final int colorIndex; // index dari AppColors.habitColors
   final HabitCategory category;
   final String? description;
+  final bool hasTarget;
+  final int? targetValue;
+  final String? targetUnit;
 
   const HabitSuggestion({
     required this.name,
     required this.iconKey,
-    required this.colorIndex,
     required this.category,
     this.description,
+    this.hasTarget = false,
+    this.targetValue,
+    this.targetUnit,
   });
 }
 
@@ -21,81 +25,90 @@ class HabitSuggestions {
 
   static const List<HabitSuggestion> all = [
     HabitSuggestion(
-      name: 'Olahraga 30 Menit',
+      name: 'Olahraga',
       iconKey: 'run',
-      colorIndex: 0,
       category: HabitCategory.kesehatan,
-      description: 'Jaga tubuh tetap aktif setiap hari',
+      description: 'Jaga tubuh tetap aktif',
+      hasTarget: true,
+      targetValue: 30,
+      targetUnit: 'menit',
     ),
     HabitSuggestion(
-      name: 'Minum Air 8 Gelas',
+      name: 'Minum Air',
       iconKey: 'water',
-      colorIndex: 1,
       category: HabitCategory.kesehatan,
-      description: 'Hidrasi untuk tubuh yang sehat',
+      description: 'Hidrasi untuk tubuh sehat',
+      hasTarget: true,
+      targetValue: 8,
+      targetUnit: 'gelas',
     ),
     HabitSuggestion(
-      name: 'Meditasi 10 Menit',
+      name: 'Meditasi',
       iconKey: 'meditation',
-      colorIndex: 4,
       category: HabitCategory.mindfulness,
       description: 'Tenangkan pikiran, temukan fokus',
+      hasTarget: true,
+      targetValue: 10,
+      targetUnit: 'menit',
     ),
     HabitSuggestion(
       name: 'Baca Buku',
       iconKey: 'book',
-      colorIndex: 2,
       category: HabitCategory.produktivitas,
-      description: 'Minimal 10 halaman per hari',
+      description: 'Minimal beberapa halaman per hari',
+      hasTarget: true,
+      targetValue: 10,
+      targetUnit: 'halaman',
     ),
     HabitSuggestion(
       name: 'Tidur Tepat Waktu',
       iconKey: 'sleep',
-      colorIndex: 8,
       category: HabitCategory.kesehatan,
       description: 'Sebelum jam 23:00',
     ),
     HabitSuggestion(
       name: 'Makan Sehat',
       iconKey: 'food',
-      colorIndex: 10,
       category: HabitCategory.kesehatan,
       description: 'Sayur & protein di setiap makan',
     ),
     HabitSuggestion(
       name: 'Jalan Pagi',
       iconKey: 'walk',
-      colorIndex: 6,
       category: HabitCategory.kesehatan,
+      hasTarget: true,
+      targetValue: 20,
+      targetUnit: 'menit',
     ),
     HabitSuggestion(
-      name: 'Belajar Sesuatu Baru',
+      name: 'Belajar',
       iconKey: 'study',
-      colorIndex: 9,
       category: HabitCategory.produktivitas,
+      hasTarget: true,
+      targetValue: 30,
+      targetUnit: 'menit',
     ),
     HabitSuggestion(
       name: 'Menulis Jurnal',
       iconKey: 'journal',
-      colorIndex: 5,
       category: HabitCategory.mindfulness,
     ),
     HabitSuggestion(
       name: 'Yoga',
       iconKey: 'yoga',
-      colorIndex: 11,
       category: HabitCategory.kesehatan,
+      hasTarget: true,
+      targetValue: 15,
+      targetUnit: 'menit',
     ),
     HabitSuggestion(
       name: 'Menabung',
       iconKey: 'money',
-      colorIndex: 7,
       category: HabitCategory.keuangan,
     ),
     HabitSuggestion(
       name: 'Bersyukur',
       iconKey: 'heart',
-      colorIndex: 5,
       category: HabitCategory.mindfulness,
     ),
   ];

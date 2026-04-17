@@ -12,9 +12,7 @@ class HabitListNotifier extends StateNotifier<List<Habit>> {
   HabitListNotifier(this._repo) : super(_repo.getAll());
   final HabitRepository _repo;
 
-  void refresh() {
-    state = _repo.getAll();
-  }
+  void refresh() => state = _repo.getAll();
 
   Future<Habit> create({
     required String name,
@@ -22,6 +20,10 @@ class HabitListNotifier extends StateNotifier<List<Habit>> {
     required int colorIndex,
     required String category,
     String? description,
+    bool hasTarget = false,
+    int? targetValue,
+    String? targetUnit,
+    int incrementStep = 1,
   }) async {
     final h = await _repo.create(
       name: name,
@@ -29,6 +31,10 @@ class HabitListNotifier extends StateNotifier<List<Habit>> {
       colorIndex: colorIndex,
       category: category,
       description: description,
+      hasTarget: hasTarget,
+      targetValue: targetValue,
+      targetUnit: targetUnit,
+      incrementStep: incrementStep,
     );
     refresh();
     return h;

@@ -19,11 +19,23 @@ class AddHabitScreen extends ConsumerStatefulWidget {
 class _AddHabitScreenState extends ConsumerState<AddHabitScreen> {
   final _nameCtrl = TextEditingController();
   final _descCtrl = TextEditingController();
+  final _targetCtrl = TextEditingController();
+  final _unitCtrl = TextEditingController();
   final _formKey = GlobalKey<FormState>();
 
   String _iconKey = 'check';
-  int _colorIndex = 0;
   HabitCategory _category = HabitCategory.kesehatan;
+  bool _hasTarget = false;
+
+  static const List<String> _commonUnits = [
+    'gelas',
+    'menit',
+    'halaman',
+    'kali',
+    'ml',
+    'km',
+    'jam',
+  ];
 
   @override
   void initState() {
@@ -33,8 +45,10 @@ class _AddHabitScreenState extends ConsumerState<AddHabitScreen> {
       _nameCtrl.text = e.name;
       _descCtrl.text = e.description ?? '';
       _iconKey = e.iconKey;
-      _colorIndex = e.colorIndex;
       _category = HabitCategory.fromName(e.category);
+      _hasTarget = e.hasTarget;
+      _targetCtrl.text = e.targetValue?.toString() ?? '';
+      _unitCtrl.text = e.targetUnit ?? '';
     }
   }
 
@@ -42,6 +56,8 @@ class _AddHabitScreenState extends ConsumerState<AddHabitScreen> {
   void dispose() {
     _nameCtrl.dispose();
     _descCtrl.dispose();
+    _targetCtrl.dispose();
+    _unitCtrl.dispose();
     super.dispose();
   }
 
@@ -50,21 +66,30 @@ class _AddHabitScreenState extends ConsumerState<AddHabitScreen> {
     final notifier = ref.read(habitListProvider.notifier);
     final name = _nameCtrl.text.trim();
     final desc = _descCtrl.text.trim();
+    final targetVal = _hasTarget ? int.tryParse(_targetCtrl.text.trim()) : null;
+    final targetUnit =
+        _hasTarget && _unitCtrl.text.trim().isNotEmpty ? _unitCtrl.text.trim() : null;
+
     if (widget.existing == null) {
       await notifier.create(
         name: name,
         iconKey: _iconKey,
-        colorIndex: _colorIndex,
+        colorIndex: 0,
         category: _category.name,
         description: desc.isEmpty ? null : desc,
+        hasTarget: _hasTarget && targetVal != null,
+        targetValue: targetVal,
+        targetUnit: targetUnit,
       );
     } else {
       final updated = widget.existing!.copyWith(
         name: name,
         iconKey: _iconKey,
-        colorIndex: _colorIndex,
         category: _category.name,
         description: desc.isEmpty ? null : desc,
+        hasTarget: _hasTarget && targetVal != null,
+        targetValue: targetVal,
+        targetUnit: targetUnit,
       );
       await notifier.update(updated);
     }
@@ -72,14 +97,12 @@ class _AddHabitScreenState extends ConsumerState<AddHabitScreen> {
   }
 
   Future<void> _pickIcon() async {
-    final picked =
-        await IconPickerSheet.show(context, selected: _iconKey);
+    final picked = await IconPickerSheet.show(context, selected: _iconKey);
     if (picked != null) setState(() => _iconKey = picked);
   }
 
   @override
   Widget build(BuildContext context) {
-    final color = AppColors.habitColors[_colorIndex];
     final isEdit = widget.existing != null;
     return Scaffold(
       appBar: AppBar(
@@ -125,11 +148,9 @@ class _AddHabitScreenState extends ConsumerState<AddHabitScreen> {
           children: [
             // Preview
             Container(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [color, color.withValues(alpha: 0.75)],
-                ),
+                color: AppColors.primarySoft,
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Row(
@@ -137,24 +158,37 @@ class _AddHabitScreenState extends ConsumerState<AddHabitScreen> {
                   Container(
                     width: 56,
                     height: 56,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.25),
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [AppColors.primaryMid, AppColors.primary],
+                      ),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(HabitIcons.get(_iconKey),
-                        color: Colors.white, size: 30),
+                        color: Colors.white, size: 28),
                   ),
-                  const SizedBox(width: 16),
+                  const SizedBox(width: 14),
                   Expanded(
-                    child: Text(
-                      _nameCtrl.text.isEmpty
-                          ? 'Nama Habit'
-                          : _nameCtrl.text,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _nameCtrl.text.isEmpty ? 'Nama Habit' : _nameCtrl.text,
+                          style: const TextStyle(
+                              fontSize: 16, fontWeight: FontWeight.w800),
+                        ),
+                        if (_hasTarget && _targetCtrl.text.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            'Target: ${_targetCtrl.text} ${_unitCtrl.text}',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textSecondaryLight,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                 ],
@@ -165,8 +199,7 @@ class _AddHabitScreenState extends ConsumerState<AddHabitScreen> {
               controller: _nameCtrl,
               decoration: const InputDecoration(
                 labelText: 'Nama Habit',
-                hintText: 'Contoh: Olahraga 30 menit',
-                border: OutlineInputBorder(),
+                hintText: 'Contoh: Minum Air Putih',
               ),
               onChanged: (_) => setState(() {}),
               validator: (v) =>
@@ -177,13 +210,12 @@ class _AddHabitScreenState extends ConsumerState<AddHabitScreen> {
               controller: _descCtrl,
               decoration: const InputDecoration(
                 labelText: 'Deskripsi (opsional)',
-                border: OutlineInputBorder(),
               ),
               maxLines: 2,
             ),
             const SizedBox(height: 20),
             const Text('Kategori',
-                style: TextStyle(fontWeight: FontWeight.w700)),
+                style: TextStyle(fontWeight: FontWeight.w800)),
             const SizedBox(height: 10),
             Wrap(
               spacing: 8,
@@ -198,7 +230,7 @@ class _AddHabitScreenState extends ConsumerState<AddHabitScreen> {
                         horizontal: 14, vertical: 10),
                     decoration: BoxDecoration(
                       color: selected
-                          ? AppColors.primary.withValues(alpha: 0.15)
+                          ? AppColors.primary.withValues(alpha: 0.12)
                           : Colors.grey.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
@@ -212,8 +244,10 @@ class _AddHabitScreenState extends ConsumerState<AddHabitScreen> {
                         const SizedBox(width: 6),
                         Text(c.label,
                             style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: selected ? AppColors.primary : null,
+                              fontWeight: FontWeight.w700,
+                              color: selected
+                                  ? AppColors.primaryDark
+                                  : AppColors.textPrimaryLight,
                             )),
                       ],
                     ),
@@ -222,16 +256,8 @@ class _AddHabitScreenState extends ConsumerState<AddHabitScreen> {
               }).toList(),
             ),
             const SizedBox(height: 20),
-            const Text('Warna',
-                style: TextStyle(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 10),
-            ColorPickerRow(
-              selectedIndex: _colorIndex,
-              onChanged: (i) => setState(() => _colorIndex = i),
-            ),
-            const SizedBox(height: 20),
             const Text('Ikon',
-                style: TextStyle(fontWeight: FontWeight.w700)),
+                style: TextStyle(fontWeight: FontWeight.w800)),
             const SizedBox(height: 10),
             InkWell(
               onTap: _pickIcon,
@@ -239,17 +265,127 @@ class _AddHabitScreenState extends ConsumerState<AddHabitScreen> {
               child: Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  border: Border.all(color: Colors.grey.withValues(alpha: 0.3)),
+                  border: Border.all(color: Colors.grey.withValues(alpha: 0.25)),
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Row(
                   children: [
-                    Icon(HabitIcons.get(_iconKey), color: color),
+                    Icon(HabitIcons.get(_iconKey), color: AppColors.primary),
                     const SizedBox(width: 12),
                     const Expanded(child: Text('Pilih ikon habit')),
                     const Icon(Icons.chevron_right_rounded),
                   ],
                 ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            // Target switch
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                border: Border.all(color: Colors.grey.withValues(alpha: 0.2)),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: const [
+                            Text('Pakai Target?',
+                                style: TextStyle(
+                                    fontWeight: FontWeight.w800, fontSize: 15)),
+                            SizedBox(height: 2),
+                            Text(
+                              'Kalau aktif, setiap tap fingerprint naikkan counter (contoh: 1 dari 8 gelas)',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: AppColors.textSecondaryLight,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Switch(
+                        value: _hasTarget,
+                        activeThumbColor: AppColors.primary,
+                        onChanged: (v) => setState(() => _hasTarget = v),
+                      ),
+                    ],
+                  ),
+                  if (_hasTarget) ...[
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          flex: 2,
+                          child: TextFormField(
+                            controller: _targetCtrl,
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(
+                              labelText: 'Jumlah',
+                              hintText: '8',
+                            ),
+                            onChanged: (_) => setState(() {}),
+                            validator: (v) {
+                              if (!_hasTarget) return null;
+                              if (v == null || v.trim().isEmpty) {
+                                return 'Wajib diisi';
+                              }
+                              final n = int.tryParse(v.trim());
+                              if (n == null || n <= 0) return 'Angka > 0';
+                              return null;
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          flex: 3,
+                          child: TextFormField(
+                            controller: _unitCtrl,
+                            decoration: const InputDecoration(
+                              labelText: 'Satuan',
+                              hintText: 'gelas, menit, ...',
+                            ),
+                            onChanged: (_) => setState(() {}),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: _commonUnits.map((u) {
+                        return GestureDetector(
+                          onTap: () {
+                            _unitCtrl.text = u;
+                            setState(() {});
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: AppColors.primarySoft,
+                              borderRadius: BorderRadius.circular(100),
+                            ),
+                            child: Text(
+                              u,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ],
+                ],
               ),
             ),
             const SizedBox(height: 32),

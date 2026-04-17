@@ -40,7 +40,7 @@ class IconPickerSheet extends StatelessWidget {
           const Padding(
             padding: EdgeInsets.all(16),
             child: Text('Pilih Ikon',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           ),
           Expanded(
             child: GridView.builder(
@@ -72,65 +72,15 @@ class IconPickerSheet extends StatelessWidget {
                       ),
                     ),
                     child: Icon(HabitIcons.get(k),
-                        color: isSelected ? AppColors.primary : Colors.black87),
+                        color: isSelected
+                            ? AppColors.primary
+                            : AppColors.textPrimaryLight),
                   ),
                 );
               },
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class ColorPickerRow extends StatelessWidget {
-  final int selectedIndex;
-  final ValueChanged<int> onChanged;
-  const ColorPickerRow({
-    super.key,
-    required this.selectedIndex,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 48,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: AppColors.habitColors.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 12),
-        itemBuilder: (_, i) {
-          final c = AppColors.habitColors[i];
-          final isSelected = i == selectedIndex;
-          return GestureDetector(
-            onTap: () => onChanged(i),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              width: isSelected ? 48 : 40,
-              height: isSelected ? 48 : 40,
-              decoration: BoxDecoration(
-                color: c,
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: isSelected ? Colors.white : Colors.transparent,
-                  width: 3,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: c.withValues(alpha: 0.5),
-                    blurRadius: isSelected ? 12 : 4,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: isSelected
-                  ? const Icon(Icons.check, color: Colors.white, size: 20)
-                  : null,
-            ),
-          );
-        },
       ),
     );
   }

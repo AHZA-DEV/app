@@ -9,8 +9,7 @@ class HabitRepository {
   final _uuid = const Uuid();
 
   List<Habit> getAll() {
-    final box = _hive.habits;
-    final list = box.values.where((h) => h.isActive).toList()
+    final list = _hive.habits.values.where((h) => h.isActive).toList()
       ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
     return list;
   }
@@ -23,6 +22,10 @@ class HabitRepository {
     required int colorIndex,
     required String category,
     String? description,
+    bool hasTarget = false,
+    int? targetValue,
+    String? targetUnit,
+    int incrementStep = 1,
   }) async {
     final now = DateTime.now();
     final habit = Habit(
@@ -32,6 +35,10 @@ class HabitRepository {
       colorIndex: colorIndex,
       category: category,
       description: description,
+      hasTarget: hasTarget,
+      targetValue: targetValue,
+      targetUnit: targetUnit,
+      incrementStep: incrementStep,
       createdAt: now,
       updatedAt: now,
     );
@@ -43,7 +50,6 @@ class HabitRepository {
     await _hive.habits.put(habit.id, habit.copyWith(updatedAt: DateTime.now()));
   }
 
-  /// Soft-delete: isActive = false agar histori completion tetap valid.
   Future<void> softDelete(String id) async {
     final habit = _hive.habits.get(id);
     if (habit == null) return;

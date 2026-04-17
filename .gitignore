@@ -80,3 +80,11 @@ memory/test_credentials.md
 
 # Mobile development
 android-sdk/
+
+.emergent/
+backend/
+frontend/
+memory/
+test_reports/
+test/
+test_result.md

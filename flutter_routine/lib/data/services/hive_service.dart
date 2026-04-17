@@ -21,8 +21,8 @@ class HiveService {
     if (_initialized) return;
 
     // Register adapters (manual, tanpa build_runner)
-    if (!Hive.isAdapterRegistered(1)) Hive.registerAdapter(HabitAdapter());
-    if (!Hive.isAdapterRegistered(2)) {
+    if (!Hive.isAdapterRegistered(11)) Hive.registerAdapter(HabitAdapter());
+    if (!Hive.isAdapterRegistered(12)) {
       Hive.registerAdapter(DailyCompletionAdapter());
     }
     if (!Hive.isAdapterRegistered(3)) Hive.registerAdapter(UserProfileAdapter());

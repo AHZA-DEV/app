@@ -3,14 +3,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/constants/daily_quotes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_utils.dart';
-import '../../../data/models/habit.dart';
 import '../../providers/completion_provider.dart';
 import '../../providers/user_provider.dart';
-import '../../widgets/habit_card.dart';
+import '../../widgets/habit_featured_card.dart';
+import '../../widgets/habit_mini_tile.dart';
 import '../../widgets/progress_ring.dart';
-import '../../widgets/quote_card.dart';
+import '../habit/add_habit_screen.dart';
 import 'all_completed_screen.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -26,7 +28,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    _confetti = ConfettiController(duration: const Duration(milliseconds: 900));
+    _confetti = ConfettiController(duration: const Duration(milliseconds: 800));
   }
 
   @override
@@ -35,11 +37,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     super.dispose();
   }
 
-  Future<void> _onPresensi(String habitId) async {
-    final notifier = ref.read(todayProvider.notifier);
-    final completion = await notifier.markDone(habitId);
+  Future<void> _onTap(String habitId) async {
+    final completion = await ref.read(todayProvider.notifier).tap(habitId);
     if (completion == null) return;
-    _confetti.play();
+    if (completion.isFullyCompleted) _confetti.play();
 
     if (!mounted) return;
     ScaffoldMessenger.of(context).clearSnackBars();
@@ -47,12 +48,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       SnackBar(
         duration: const Duration(seconds: 5),
         behavior: SnackBarBehavior.floating,
-        content: const Text('Presensi berhasil!'),
+        content: Text(
+          completion.isFullyCompleted
+              ? 'Selesai! 🎉'
+              : 'Check-in tercatat',
+        ),
         action: SnackBarAction(
           label: 'URUNGKAN',
-          onPressed: () {
-            ref.read(todayProvider.notifier).undo(habitId);
-          },
+          onPressed: () => ref.read(todayProvider.notifier).undo(habitId),
         ),
       ),
     );
@@ -64,231 +67,249 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final today = ref.watch(todayProvider);
     final theme = Theme.of(context);
     final name = user?.name ?? 'Sahabat';
-
-    // Jika semua habit sudah selesai, tampilkan layar selamat
-    if (today.total == 0) {
-      return _EmptyState();
-    }
+    final quote = DailyQuotes.forDate(DateTime.now());
 
     return Scaffold(
       body: SafeArea(
         child: Stack(
           children: [
-            Column(
-              children: [
-                // Header
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
-                  child: Row(
+            // Empty state
+            if (today.total == 0)
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(32),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${AppDateUtils.greetingByHour()}, $name 👋',
-                              style: const TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.w800,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              AppDateUtils.formatFullID(DateTime.now()),
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: theme.textTheme.bodyMedium?.color
-                                    ?.withValues(alpha: 0.6),
-                              ),
-                            ),
-                          ],
-                        ),
+                      Icon(Icons.rocket_launch_rounded,
+                          size: 96,
+                          color: AppColors.primary.withValues(alpha: 0.7)),
+                      const SizedBox(height: 24),
+                      const Text('Belum ada habit',
+                          style: TextStyle(
+                              fontSize: 20, fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Tekan tombol + di bawah untuk menambah habit',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: AppColors.textSecondaryLight),
                       ),
-                      ProgressRing(
-                        progress: today.progress,
-                        size: 58,
-                        strokeWidth: 5,
-                        color: AppColors.primary,
-                        backgroundColor: theme.colorScheme.surface,
-                        child: Text(
-                          '${today.done}/${today.total}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800,
-                          ),
+                      const SizedBox(height: 20),
+                      ElevatedButton.icon(
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                              builder: (_) => const AddHabitScreen()),
                         ),
+                        icon: const Icon(Icons.add_rounded),
+                        label: const Text('Tambah Habit'),
                       ),
                     ],
                   ),
                 ),
-                // Quote
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
-                  child: const QuoteCard(),
-                ),
-                // Card stack area
-                Expanded(
-                  child: today.allDone
-                      ? AllCompletedView(
-                          total: today.total,
-                          onSeeRekap: () {
-                            // Nav handled via bottom bar – for simplicity, just dismiss
-                          },
-                        )
-                      : _CardStack(
-                          pending: today.pending,
-                          onDone: _onPresensi,
+              )
+            else
+              CustomScrollView(
+                slivers: [
+                  // Header: ROUTINE logo + stats icon
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'ROUTINE',
+                            style: AppTheme.brandLogoStyle(
+                              color: AppColors.primaryDark,
+                              size: 20,
+                            ),
+                          ),
+                          Icon(
+                            Icons.auto_graph_rounded,
+                            color: AppColors.primary.withValues(alpha: 0.7),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  // Greeting + progress ring
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 20, 20, 4),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  AppDateUtils.formatFullID(DateTime.now())
+                                      .toUpperCase(),
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 1.2,
+                                    color: AppColors.textSecondaryLight,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Halo, $name',
+                                  style: theme.textTheme.displaySmall
+                                      ?.copyWith(height: 1.1),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          ProgressRing(
+                            progress: today.progress,
+                            size: 64,
+                            strokeWidth: 5,
+                            color: AppColors.primary,
+                            backgroundColor:
+                                AppColors.primary.withValues(alpha: 0.12),
+                            child: Text(
+                              '${(today.progress * 100).toInt()}%',
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  // Quote
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                      child: Text(
+                        '"${quote['text']}"',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: AppColors.textSecondaryLight,
+                          height: 1.5,
+                          fontStyle: FontStyle.italic,
                         ),
-                ),
-              ],
-            ),
+                      ),
+                    ),
+                  ),
+                  // Featured card / All completed
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: today.allDone
+                          ? AllCompletedView(
+                              total: today.total,
+                              onSeeRekap: () {},
+                            )
+                          : HabitFeaturedCard(
+                              habit: today.featured!,
+                              completion: today
+                                  .completions[today.featured!.id],
+                              onTap: () => _onTap(today.featured!.id),
+                            ),
+                    ),
+                  ),
+                  // "Langkah Selanjutnya" section
+                  if (!today.allDone && today.pending.length > 1)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 28, 20, 12),
+                        child: Text(
+                          'Langkah Selanjutnya',
+                          style: theme.textTheme.headlineMedium?.copyWith(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ),
+                  // Mini tiles
+                  SliverPadding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    sliver: SliverList.builder(
+                      itemCount: today.pending.length > 1
+                          ? today.pending.length - 1 + today.doneCount
+                          : today.doneCount,
+                      itemBuilder: (_, i) {
+                        final List others = [
+                          ...today.pending.skip(1),
+                          ...today.done,
+                        ];
+                        if (i >= others.length) return null;
+                        final h = others[i];
+                        return HabitMiniTile(
+                          habit: h,
+                          completion: today.completions[h.id],
+                          onTap: () => _onTap(h.id),
+                        );
+                      },
+                    ),
+                  ),
+                  // Footer counter
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+                      child: Center(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: AppColors.primarySoft,
+                            borderRadius: BorderRadius.circular(100),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.star_rounded,
+                                  size: 16, color: AppColors.primary),
+                              const SizedBox(width: 6),
+                              Text(
+                                '${today.doneCount} dari ${today.total} habit hari ini',
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             // Confetti overlay
             Align(
               alignment: Alignment.topCenter,
               child: ConfettiWidget(
                 confettiController: _confetti,
                 blastDirectionality: BlastDirectionality.explosive,
-                numberOfParticles: 30,
-                maxBlastForce: 18,
+                numberOfParticles: 25,
+                maxBlastForce: 16,
                 minBlastForce: 8,
                 emissionFrequency: 0.05,
                 gravity: 0.25,
                 shouldLoop: false,
                 colors: const [
                   AppColors.primary,
-                  AppColors.accentBlue,
-                  AppColors.accentOrange,
-                  Colors.pinkAccent,
-                  Colors.amber,
+                  AppColors.primaryMid,
+                  AppColors.primaryLight,
+                  Color(0xFFFFC83D),
                 ],
               ),
             ),
           ],
         ),
       ),
-    );
-  }
-}
-
-class _CardStack extends StatelessWidget {
-  final List<Habit> pending;
-  final Function(String) onDone;
-  const _CardStack({
-    required this.pending,
-    required this.onDone,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    if (pending.isEmpty) return const SizedBox.shrink();
-
-    // Tampilkan card teratas + preview card berikutnya di belakang
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          // Preview card di belakang (jika ada)
-          if (pending.length > 1)
-            Positioned(
-              top: 14,
-              left: 24,
-              right: 24,
-              bottom: 24,
-              child: Opacity(
-                opacity: 0.4,
-                child: Transform.scale(
-                  scale: 0.95,
-                  child: IgnorePointer(
-                    child: HabitPresensiCard(
-                      habit: pending[1],
-                      onDone: () {},
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          // Card depan - bisa di-swipe
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 400),
-            switchInCurve: Curves.easeOutCubic,
-            switchOutCurve: Curves.easeInCubic,
-            transitionBuilder: (child, anim) {
-              final slide = Tween<Offset>(
-                begin: const Offset(-0.4, 0),
-                end: Offset.zero,
-              ).animate(anim);
-              return SlideTransition(
-                position: slide,
-                child: FadeTransition(opacity: anim, child: child),
-              );
-            },
-            child: Dismissible(
-              key: ValueKey(pending.first.id),
-              direction: DismissDirection.startToEnd,
-              resizeDuration: const Duration(milliseconds: 200),
-              onDismissed: (_) => onDone(pending.first.id),
-              background: Container(
-                margin: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(32),
-                ),
-                alignment: Alignment.centerLeft,
-                padding: const EdgeInsets.only(left: 32),
-                child: const Icon(Icons.check_circle_rounded,
-                    color: AppColors.primary, size: 48),
-              ),
-              child: HabitPresensiCard(
-                habit: pending.first,
-                onDone: () => onDone(pending.first.id),
-              ),
-            ),
-          ),
-        ],
-      ),
-    ).animate().fadeIn(duration: 350.ms);
-  }
-}
-
-class _EmptyState extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(32),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.rocket_launch_rounded,
-                    size: 96,
-                    color: AppColors.primary.withValues(alpha: 0.8)),
-                const SizedBox(height: 24),
-                const Text(
-                  'Belum ada habit',
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Tambahkan habit pertamamu dengan tombol + di bawah',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Theme.of(context)
-                        .textTheme
-                        .bodyMedium
-                        ?.color
-                        ?.withValues(alpha: 0.7),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
+    ).animate().fadeIn(duration: 250.ms);
   }
 }

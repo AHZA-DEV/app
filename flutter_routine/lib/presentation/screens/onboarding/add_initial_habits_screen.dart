@@ -19,7 +19,7 @@ class AddInitialHabitsScreen extends ConsumerStatefulWidget {
 class _AddInitialHabitsScreenState
     extends ConsumerState<AddInitialHabitsScreen> {
   final TextEditingController _nameCtrl = TextEditingController();
-  final Set<int> _selected = {0, 1, 2}; // default: olahraga, air, meditasi
+  final Set<int> _selected = {0, 1, 2};
 
   bool _loading = false;
 
@@ -42,15 +42,18 @@ class _AddInitialHabitsScreenState
     setState(() => _loading = true);
 
     final suggestions = HabitSuggestions.all;
-    final habitListNotifier = ref.read(habitListProvider.notifier);
+    final notifier = ref.read(habitListProvider.notifier);
     for (final idx in _selected) {
       final s = suggestions[idx];
-      await habitListNotifier.create(
+      await notifier.create(
         name: s.name,
         iconKey: s.iconKey,
-        colorIndex: s.colorIndex,
+        colorIndex: 0,
         category: s.category.name,
         description: s.description,
+        hasTarget: s.hasTarget,
+        targetValue: s.targetValue,
+        targetUnit: s.targetUnit,
       );
     }
 
@@ -74,38 +77,31 @@ class _AddInitialHabitsScreenState
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Halo! 👋',
-                style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
+                style: Theme.of(context).textTheme.headlineMedium,
               ),
               const SizedBox(height: 4),
               Text(
                 'Ayo pilih kebiasaan pertamamu',
                 style: TextStyle(
                   fontSize: 15,
-                  color: Theme.of(context)
-                      .textTheme
-                      .bodyMedium
-                      ?.color
-                      ?.withValues(alpha: 0.7),
+                  color: AppColors.textSecondaryLight,
                 ),
               ),
               const SizedBox(height: 20),
               TextField(
                 controller: _nameCtrl,
-                decoration: InputDecoration(
+                decoration: const InputDecoration(
                   labelText: 'Nama Panggilan',
                   hintText: 'Contoh: Budi',
-                  prefixIcon: const Icon(Icons.person_rounded),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
+                  prefixIcon: Icon(Icons.person_rounded),
                 ),
               ),
               const SizedBox(height: 20),
               Text(
                 'Rekomendasi Habit (${_selected.length} dipilih)',
-                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
               ),
               const SizedBox(height: 12),
               Expanded(
@@ -116,13 +112,11 @@ class _AddInitialHabitsScreenState
                     crossAxisCount: 2,
                     mainAxisSpacing: 12,
                     crossAxisSpacing: 12,
-                    childAspectRatio: 1.1,
+                    childAspectRatio: 1.05,
                   ),
                   itemCount: suggestions.length,
                   itemBuilder: (_, i) {
                     final s = suggestions[i];
-                    final color = AppColors
-                        .habitColors[s.colorIndex % AppColors.habitColors.length];
                     final isSelected = _selected.contains(i);
                     return GestureDetector(
                       onTap: () {
@@ -139,11 +133,13 @@ class _AddInitialHabitsScreenState
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
                           color: isSelected
-                              ? color.withValues(alpha: 0.15)
-                              : Theme.of(context).colorScheme.surface,
-                          borderRadius: BorderRadius.circular(18),
+                              ? AppColors.primarySoft
+                              : Colors.white,
+                          borderRadius: BorderRadius.circular(20),
                           border: Border.all(
-                            color: isSelected ? color : Colors.grey.withValues(alpha: 0.2),
+                            color: isSelected
+                                ? AppColors.primary
+                                : Colors.grey.withValues(alpha: 0.15),
                             width: isSelected ? 2 : 1,
                           ),
                         ),
@@ -158,14 +154,15 @@ class _AddInitialHabitsScreenState
                                 Container(
                                   padding: const EdgeInsets.all(8),
                                   decoration: BoxDecoration(
-                                    color: color.withValues(alpha: 0.2),
+                                    color: AppColors.primarySoft,
                                     borderRadius: BorderRadius.circular(10),
                                   ),
                                   child: Icon(HabitIcons.get(s.iconKey),
-                                      color: color),
+                                      color: AppColors.primary),
                                 ),
                                 if (isSelected)
-                                  Icon(Icons.check_circle_rounded, color: color),
+                                  const Icon(Icons.check_circle_rounded,
+                                      color: AppColors.primary),
                               ],
                             ),
                             Column(
@@ -174,20 +171,21 @@ class _AddInitialHabitsScreenState
                                 Text(
                                   s.name,
                                   style: const TextStyle(
-                                      fontWeight: FontWeight.w700),
-                                  maxLines: 2,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 14,
+                                  ),
+                                  maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
-                                const SizedBox(height: 4),
+                                const SizedBox(height: 2),
                                 Text(
-                                  '${s.category.emoji} ${s.category.label}',
-                                  style: TextStyle(
+                                  s.hasTarget
+                                      ? '${s.targetValue} ${s.targetUnit}'
+                                      : s.category.label,
+                                  style: const TextStyle(
                                     fontSize: 11,
-                                    color: Theme.of(context)
-                                        .textTheme
-                                        .bodySmall
-                                        ?.color
-                                        ?.withValues(alpha: 0.7),
+                                    color: AppColors.textSecondaryLight,
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
                               ],
